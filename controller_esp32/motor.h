@@ -33,6 +33,8 @@
 #define FREQ 10000L
 #define RES 10
 
+extern float left_motor_RADS;
+extern float right_motor_RADS;
 
 void setup_driver();
 
@@ -49,5 +51,7 @@ void setup_encoders();
 void reset_encoder_values();
 
 void velocity_controller();
+
+void set_speed_targets(float left_speed, float right_speed);
 
 #endif

@@ -15,6 +15,9 @@ White: Motor power – negative (change can control motor forward and reverse)
 
 */
 
+float left_motor_RADS;
+float right_motor_RADS;
+
 void setup_driver() {
 
   //1. SETTING UP DIRECTION PINS 
@@ -74,14 +77,14 @@ void turn_to(int direction, uint32_t duty) {
 
   //1. TURNING ROBOT RIGHT
   if (direction == RIGHT) {
-    move_left_motor(BACKWARD, duty);
-    move_right_motor(FORWARD, duty);
+    move_left_motor(FORWARD, duty);
+    move_right_motor(BACKWARD, duty);
   }
 
   //2. TURNING ROBOT LEFT
   if (direction == LEFT) {
-    move_left_motor(FORWARD, duty);
-    move_right_motor(BACKWARD, duty);
+    move_left_motor(BACKWARD, duty);
+    move_right_motor(FORWARD, duty);
   }
 }
 
@@ -210,3 +213,12 @@ void velocity_controller(float command_vel_A, float command_vel_B) {
   }
 }
 
+void set_speed_targets(float left_speed, float right_speed) {
+
+  left_speed = constrain(left_speed, -100, 100);
+  right_speed = constrain(right_speed, -100, 100);
+  
+  left_motor_RADS = (left_speed * 14.65) / 100;
+  right_motor_RADS = (right_speed * 13.45) / 100;
+
+}

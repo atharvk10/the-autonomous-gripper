@@ -1,5 +1,17 @@
 #include "webpage.h"
-#include "motor.h"
+//#include "motor.h"
+
+#include <ESP32Servo.h>
+#define ATTACK 6
+
+Servo whisker_servo;
+#define SWEEP_OUT 120      
+#define SWEEP_HOME 0         
+#define SWEEP_STEP_MS 500    
+
+int sweep_step = 0;         
+unsigned long last_sweep_ms = 0;
+
 
 // CREATING SSID AND PASSWORD FOR ROBOT
 const char* SSID = "GROUP_5_ROBOT";
@@ -8,8 +20,6 @@ const char* password = "groupfive";
 WiFiServer server(80);
 
 // HTML, CSS, AND JAVASCRIPT CODE
-float left_motor_RADS = 0;
-float right_motor_RADS = 0;
 
 const char* body = R"rawliteral(
 <!DOCTYPE html>
@@ -146,6 +156,12 @@ const char* body = R"rawliteral(
 
   <button class="stop" onclick="stopRobot()">
     STOP
+  </button>
+
+  <button class="stop"
+          style="background:#2196F3"
+          onclick="fetch('/WHISKER')">
+    WHISKER
   </button>
 
 </div>
@@ -365,6 +381,7 @@ function stopRobot() {
 
 )rawliteral";
 
+unsigned long last_joystick_ms = 0;
 
 // WIFI SETUP
 void setup_wifi() {
@@ -389,10 +406,18 @@ void process_requests() {
   if (!client) return;
 
   // 2. WAIT FOR REQUEST
-  while (client.connected() && !client.available()) delay(1);
+  unsigned long wait_start = millis();
+  while (client.connected() && !client.available() && millis() - wait_start < 20) {
+    delay(1);
+  }
+  if (!client.available()) { 
+    client.stop();
+    return;
+  }
 
   // 3. READ REQUEST
   String requestLine = client.readStringUntil('\r');
+  count_packet();
 
   // 4. SEND WEBPAGE
   if (requestLine.startsWith("GET / ")) {
@@ -410,8 +435,8 @@ void process_requests() {
   else if (requestLine.startsWith("GET /JOYSTICK")) {
 
     // 1. GETTING X AND Y VALUES
-    float xIndex = requestLine.indexOf("x=");
-    float yIndex = requestLine.indexOf("y=");
+    int xIndex = requestLine.indexOf("x=");
+    int yIndex = requestLine.indexOf("y=");
 
     float x_speed = 0;
     float y_speed = 0;
@@ -427,22 +452,67 @@ void process_requests() {
     y_speed = constrain(y_speed, -100.0, 100.0);
 
     //3. CALCULATING DIFFERENCE BETWEEN SPEEDS TO MOVE THE MOTORS
-    float left_motor_speed = x_speed - y_speed;
-    float right_motor_speed = -x_speed - y_speed;
+    float left_motor_speed = -(y_speed - x_speed);
+    float right_motor_speed = -(y_speed + x_speed);
 
-    //4. MAPPING MOTOR SPEEDS TO LEFT AND RIGHT RADS
-    left_motor_RADS = (left_motor_speed * 14.65) / 100;
-    right_motor_RADS = (right_motor_speed * 13.45) / 100;
+    // 4. NORMALIZE MOTOR SPEEDS
+    float maximum = max(fabs(left_motor_speed), fabs(right_motor_speed));
+    if (maximum > 100.00) {
+      left_motor_speed = (float) (left_motor_speed * 100.0 / maximum);
+      right_motor_speed = (float) (right_motor_speed * 100.0 / maximum);
 
-    // 5. SEND RESPONSE
+    }
+    
+    if(health == 0) {
+      send_command(0, 0);
+    } else {
+      send_command((left_motor_speed), (right_motor_speed));
+
+    }
+    last_joystick_ms = millis();
+
+    // 6. SEND RESPONSE
     client.println("HTTP/1.1 200 OK");
     client.println("Connection: close");
     client.println();
     client.println("OK");
-
   }
 
-  // 6. CLOSE CLIENT
-  client.stop();
+  // 6. ATTACKER TOGGLE
+  else if (requestLine.startsWith("GET /WHISKER")) {
+    if (sweep_step == 0) {                         
+      sweep_step = 4;                               
+      last_sweep_ms = millis() - SWEEP_STEP_MS;    
+    }
 
+    client.println("HTTP/1.1 200 OK");
+    client.println("Connection: close");
+    client.println();
+    client.println("OK");
+  }
+
+  // 7. CLOSE CLIENT
+  client.stop();
+}
+
+void setup_attacker() {
+  whisker_servo.setPeriodHertz(50);            
+  whisker_servo.attach(ATTACK, 500, 2400);  
+  whisker_servo.write(SWEEP_HOME);                        
+}
+
+void update_attacker() {
+  if (sweep_step == 0 && health > 0) return;
+  if (millis() - last_sweep_ms < SWEEP_STEP_MS) return;
+  if(health == 0) sweep_step = 0;
+
+  whisker_servo.write(sweep_step % 2 == 0 ? SWEEP_OUT : SWEEP_HOME);
+  sweep_step--;
+  last_sweep_ms = millis();
+}
+
+void check_browser_timeout() {
+  if (millis() - last_joystick_ms > 300 && (last_left != 0 || last_right != 0)) {
+    send_command(0, 0);
+    }
 }

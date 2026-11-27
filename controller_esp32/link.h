@@ -1,0 +1,24 @@
+#ifndef LINK_H
+#define LINK_H
+
+#include <Arduino.h>
+
+// same on both boards
+#define LINK_BAUD 115200
+#define LINK_START 0xFF
+#define LINK_TIMEOUT_MS 300
+#define LINK_HEARTBEAT_MS 100
+
+extern int last_left;
+extern int last_right;
+
+// Top board functions (defined in link_tx.ino)
+void setup_link();
+void send_command(int left, int right);
+void link_heartbeat();
+
+// Bottom board functions (defined in link_rx.ino)
+void read_link();
+void check_link_watchdog();
+
+#endif
