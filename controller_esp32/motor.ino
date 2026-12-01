@@ -219,6 +219,6 @@ void set_speed_targets(float left_speed, float right_speed) {
   right_speed = constrain(right_speed, -100, 100);
   
   left_motor_RADS = (left_speed * 14.65) / 100;
-  right_motor_RADS = (right_speed * 13.45) / 100;
+  right_motor_RADS = (right_speed * 13.95) / 100;
 
 }
