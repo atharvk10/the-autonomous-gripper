@@ -125,6 +125,22 @@ const char* body = R"rawliteral(
       background: #c62828;
     }
 
+    .freq-box {
+      display: inline-block;
+      min-width: 140px;
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-weight: bold;
+      color: white;
+      background: #9e9e9e;
+    }
+
+    #viveCoords {
+      color: #607d8b;
+      font-size: 14px;
+      margin-top: 10px;
+    }
+
   </style>
 
 </head>
@@ -163,6 +179,12 @@ const char* body = R"rawliteral(
           onclick="fetch('/WHISKER')">
     WHISKER
   </button>
+
+  <h3>Beacon Frequency</h3>
+  <div id="freqBox" class="freq-box">No signal</div>
+
+  <h3>Vive Location</h3>
+  <div id="viveCoords">X: 0 | Y: 0</div>
 
 </div>
 
@@ -309,6 +331,18 @@ joystickArea.addEventListener("pointercancel", releaseJoystick);
 let requestInProgress = false;
 let pendingRequest = false;
 
+
+// PACKET SAVING SETTINGS
+
+const STEP = 10;            // speed resolution sent to robot (5 = finer, more packets)
+
+let lastSentX = 0;
+let lastSentY = 0;
+
+function quantize(v) {
+  return Math.round(v / STEP) * STEP;
+}
+
 function sendJoystick() {
 
   if (requestInProgress) {
@@ -318,11 +352,18 @@ function sendJoystick() {
 
   requestInProgress = true;
 
-  fetch("/JOYSTICK?x=" + joystickX +
-        "&y=" + joystickY)
+  const qx = quantize(joystickX);
+  const qy = quantize(joystickY);
+
+  lastSentX = qx;
+  lastSentY = qy;
+
+  fetch("/JOYSTICK?x=" + qx +
+        "&y=" + qy)
 
     .catch(error => {
       console.log("Connection error:", error);
+      lastSentX = null;
     })
 
     .finally(() => {
@@ -339,14 +380,18 @@ function sendJoystick() {
 }
 
 
-// SEND DATA EVERY 100 ms
+// CHECK EVERY 100 ms, BUT ONLY SEND IF CHANGED
 
 setInterval(function() {
 
-  if (isDragging) {
+  if (!isDragging && lastSentX !== null) return;
 
+  const changed = (lastSentX === null ||
+                   Math.abs(joystickX - lastSentX) > STEP * 0.75 ||
+                   Math.abs(joystickY - lastSentY) > STEP * 0.75);
+
+  if (changed) {
     sendJoystick();
-
   }
 
 }, 100);
@@ -373,6 +418,40 @@ function stopRobot() {
   sendJoystick();
 
 }
+
+// POLL BEACON + VIVE STATUS EVERY 500 ms
+
+function updateStatus() {
+
+  fetch("/STATUS")
+    .then(r => r.json())
+    .then(d => {
+
+      const box = document.getElementById("freqBox");
+
+      if (d.freq == 662) {
+        box.innerHTML = "662 Hz";
+        box.style.background = "#4CAF50";   // green
+      }
+      else if (d.freq == 25) {
+        box.innerHTML = "25 Hz";
+        box.style.background = "#f44336";   // red
+      }
+      else {
+        box.innerHTML = "No signal";
+        box.style.background = "#9e9e9e";   // grey
+      }
+
+      document.getElementById("viveCoords").innerHTML =
+        "X: " + d.x + " | Y: " + d.y;
+    })
+    .catch(error => {
+      console.log("Status error:", error);
+    });
+
+}
+
+setInterval(updateStatus, 500);
 
 </script>
 
@@ -417,7 +496,9 @@ void process_requests() {
 
   // 3. READ REQUEST
   String requestLine = client.readStringUntil('\r');
-  count_packet();
+  if (!requestLine.startsWith("GET /STATUS")) {
+    count_packet();
+  }
 
   // 4. SEND WEBPAGE
   if (requestLine.startsWith("GET / ")) {
@@ -491,7 +572,20 @@ void process_requests() {
     client.println("OK");
   }
 
-  // 7. CLOSE CLIENT
+  // 7. STATUS (BEACON + VIVE)
+  else if (requestLine.startsWith("GET /STATUS")) {
+    last_joystick_ms = millis();
+    client.println("HTTP/1.1 200 OK");
+    client.println("Content-Type: application/json");
+    client.println("Connection: close");
+    client.println();
+    client.print("{\"freq\":");  client.print(beacon_freq);
+    client.print(",\"x\":");     client.print(vive_x);
+    client.print(",\"y\":");     client.print(vive_y);
+    client.println("}");
+  }
+  
+  // 8. CLOSE CLIENT
   client.stop();
 }
 
@@ -512,7 +606,7 @@ void update_attacker() {
 }
 
 void check_browser_timeout() {
-  if (millis() - last_joystick_ms > 300 && (last_left != 0 || last_right != 0)) {
+  if (millis() - last_joystick_ms > 1500 && (last_left != 0 || last_right != 0)) {
     send_command(0, 0);
     }
 }

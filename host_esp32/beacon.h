@@ -8,6 +8,8 @@
 #define IR_red_led 5  // 25 Hz indicator
 #define IR_green_led 10 // 662 Hz indicator
 
+extern int beacon_freq; 
+
 void setup_beacon();
 void check_freq();
 
