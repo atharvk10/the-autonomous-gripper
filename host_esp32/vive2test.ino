@@ -7,6 +7,9 @@
 
 Vive510 vive1(SIGNALPIN1);
 
+uint16_t vive_x = 0;
+uint16_t vive_y = 0;
+
 #define FREQ 1 // in Hz
 void setup_vive() {
   pinMode(LED_BUILTIN,OUTPUT);
@@ -49,6 +52,9 @@ void check_vive() {
     y=0; 
     vive1.sync(5); 
   }
+
+  vive_x = x;
+  vive_y = y;
 
   Serial.println("X Coordinate: ");
   Serial.println(x);

@@ -3,7 +3,8 @@ int IR_current_state = 0;
 int IR_previous_state = 0;
 unsigned long IR_previous_time = 0; // store the last time a rising edge was detected
 
-int beacon_state = 0; // 0 = low goal, 1 = high (ramp top) goal
+int beacon_state = 0; // 0 = low goal, 1 = high (ramp top) 
+int beacon_freq = 0;
 
 // tracking frequency
 int IR_curr_signal_freq = 0;
@@ -46,6 +47,7 @@ void check_freq() {
              ((IR_curr_signal_freq - 662) < 25) && ((662 - IR_curr_signal_freq) < 25)) {
 
                 beacon_state = 1; // update beacon state for high goal
+                beacon_freq = 662;
                 digitalWrite(IR_green_led, HIGH); // if 662 Hz detected, turn on the green LED
                 digitalWrite(IR_red_led, LOW);    // turn off the red LED
             }
@@ -54,11 +56,13 @@ void check_freq() {
             ((IR_prev_signal_freq - 25) < 10) && ((25 - IR_prev_signal_freq) < 10) &&
              ((IR_curr_signal_freq - 25) < 10) && ((25 - IR_curr_signal_freq) < 10)) {
                 
-                beacon_state = 0; // update beacon state for high goal
+                beacon_state = 0; // update beacon state for high 
+                beacon_freq = 25;
                 digitalWrite(IR_red_led, HIGH);   // if 25 Hz detected, turn on the red LED
                 digitalWrite(IR_green_led, LOW);  // turn off the green led
             }
             else {
+                beacon_freq = 0;  
                 digitalWrite(IR_green_led, LOW);  // turn off the green LED
                 digitalWrite(IR_red_led, LOW);    // turn off the red LED
             }
@@ -72,6 +76,7 @@ void check_freq() {
 
     // if more than 150,000 microseconds (0.15s) pass without a pulse, signal is lost
     if (micros() - IR_previous_time > 150000) {
+        beacon_freq = 0; 
         digitalWrite(IR_green_led, LOW);      // turn off the green LED
         digitalWrite(IR_red_led, LOW);        // turn off the red LED
     }

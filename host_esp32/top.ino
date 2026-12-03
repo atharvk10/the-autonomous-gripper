@@ -27,7 +27,7 @@ void loop() {
 
   check_freq();
   update_attacker();
-  check_vive();
+  //check_vive();
 
   
 

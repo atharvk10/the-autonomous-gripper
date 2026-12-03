@@ -8,6 +8,9 @@
 #include "link.h"
 #include "tophat.h"
 
+#include "beacon.h"
+#include "vive2test.h"
+
 
 //WIFI AND PASSWORD
 extern const char* SSID;
