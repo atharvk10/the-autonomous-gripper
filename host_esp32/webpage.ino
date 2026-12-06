@@ -513,7 +513,6 @@ void process_requests() {
   }
 
   // 5. JOYSTICK CONTROL
-      // 5. JOYSTICK CONTROL
   else if (requestLine.startsWith("GET /JOYSTICK")) {
 
     // 1. GETTING X AND Y VALUES
@@ -530,27 +529,26 @@ void process_requests() {
     y_speed = constrain(y_speed, -100.0, 100.0);
 
     // 2. ROBOT CONSTANTS
-    const float WHEEL_R    = 0.030;   // wheel radius (m)
-    const float TRACK_L    = 0.10;    // wheel separation l (m)  <-- MEASURE THIS
-    const float OMEGA_MAX  = 13.95;   // max wheel speed (rad/s), shared with motor.ino
-    const float V_MAX      = OMEGA_MAX * WHEEL_R;   // max body speed (m/s)
-    const float DEADZONE   = 10.0;    // radial deadzone (% of stick travel)
+    const float WHEEL_R = 0.030; // wheel radius (m)
+    const float TRACK_L = 0.195; // wheel separation l (m) (measured yesterday)
+    const float OMEGA_MAX = 13.95; // max wheel speed (rad/s) - same as in motor.ino
+    const float V_MAX = OMEGA_MAX * WHEEL_R; // max body speed (m/s)
+    const float DEADZONE = 10.0;   
 
-    // HOW STRONG STEERING IS: the turn term (w*l/2) at full stick-x,
     // as a fraction of V_MAX. 0.3 = gentle arcs, 0.5 = moderate, 1.0 = pivot-heavy.
     const float TURN_RATIO = 0.4;
-    const float W_MAX      = 2.0 * TURN_RATIO * V_MAX / TRACK_L;   // max body turn rate (rad/s)
+    const float W_MAX = 2.0 * TURN_RATIO * V_MAX / TRACK_L; // max body turn rate (rad/s)
 
-    float left_motor_speed  = 0;
+    float left_motor_speed = 0;
     float right_motor_speed = 0;
 
     if (sqrt(x_speed * x_speed + y_speed * y_speed) >= DEADZONE) {
 
       // 3. STICK -> BODY MOTION
-      float v = (y_speed / 100.0) * V_MAX;   // forward speed (m/s)
-      float w = -(x_speed / 100.0) * W_MAX;   // turn rate (rad/s)
+      float v = (y_speed / 100.0) * V_MAX;  // forward speed (m/s)
+      float w = -(x_speed / 100.0) * W_MAX;  // turn rate (rad/s) (negative sign for proper turning direction)
 
-      // 4. BODY MOTION -> WHEEL LINEAR SPEEDS
+      // 4. APPLYING EQUATIONS
       float Vr = v + w * TRACK_L / 2.0;
       float Vl = v - w * TRACK_L / 2.0;
 
@@ -558,15 +556,15 @@ void process_requests() {
       float wheel_r = Vr / WHEEL_R;
       float wheel_l = Vl / WHEEL_R;
 
-      // 6. IF EITHER WHEEL EXCEEDS ITS LIMIT, SCALE BOTH (KEEPS THE CURVE)
+      // 6. IF EITHER WHEEL EXCEEDS ITS LIMIT, SCALE BOTH
       float peak = max(fabs(wheel_l), fabs(wheel_r));
       if (peak > OMEGA_MAX) {
         wheel_l *= OMEGA_MAX / peak;
         wheel_r *= OMEGA_MAX / peak;
       }
 
-      // 7. BACK TO PERCENT FOR set_speed_targets, WITH YOUR ORIGINAL SIGN FLIP
-      left_motor_speed  = -(wheel_l / OMEGA_MAX) * 100.0;
+      // 7. BACK TO PERCENT FOR set_speed_targets
+      left_motor_speed = -(wheel_l / OMEGA_MAX) * 100.0; 
       right_motor_speed = -(wheel_r / OMEGA_MAX) * 100.0;
     }
 
