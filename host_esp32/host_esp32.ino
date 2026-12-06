@@ -31,9 +31,10 @@ void loop() {
 
   check_freq();
   update_attacker();
-  //check_vive();
+  //check_vive(); // disabled: blocks loop (delay + sync), breaks 662 Hz
   update_auto();
+  check_vive();
+
 
   
-
 }

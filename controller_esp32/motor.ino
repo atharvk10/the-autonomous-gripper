@@ -215,10 +215,11 @@ void velocity_controller(float command_vel_A, float command_vel_B) {
 
 void set_speed_targets(float left_speed, float right_speed) {
 
-  left_speed = constrain(left_speed, -100, 100);
-  right_speed = constrain(right_speed, -100, 100);
-  
-  left_motor_RADS = (left_speed * 14.65) / 100;
-  right_motor_RADS = (right_speed * 13.95) / 100;
+  const float OMEGA_MAX = 13.95; // must match OMEGA_MAX in the joystick handler
 
+  left_speed  = constrain(left_speed,  -100, 100);
+  right_speed = constrain(right_speed, -100, 100);
+
+  left_motor_RADS  = (left_speed  * OMEGA_MAX) / 100;
+  right_motor_RADS = (right_speed * OMEGA_MAX) / 100;
 }
