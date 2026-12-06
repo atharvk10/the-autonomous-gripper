@@ -513,6 +513,7 @@ void process_requests() {
   }
 
   // 5. JOYSTICK CONTROL
+      // 5. JOYSTICK CONTROL
   else if (requestLine.startsWith("GET /JOYSTICK")) {
 
     // 1. GETTING X AND Y VALUES
@@ -525,34 +526,58 @@ void process_requests() {
     if (xIndex != -1) x_speed = requestLine.substring(xIndex + 2).toFloat();
     if (yIndex != -1) y_speed = requestLine.substring(yIndex + 2).toFloat();
 
-    // 2. ADDING DEADZONE AND CONSTRAINING THE SPEEDS
-    if (abs(x_speed) < 10.0) x_speed = 0;
-    if (abs(y_speed) < 10.0) y_speed = 0;
-
     x_speed = constrain(x_speed, -100.0, 100.0);
     y_speed = constrain(y_speed, -100.0, 100.0);
 
-    //3. CALCULATING DIFFERENCE BETWEEN SPEEDS TO MOVE THE MOTORS
-    float left_motor_speed = -(y_speed - x_speed);
-    float right_motor_speed = -(y_speed + x_speed);
+    // 2. ROBOT CONSTANTS
+    const float WHEEL_R    = 0.030;   // wheel radius (m)
+    const float TRACK_L    = 0.10;    // wheel separation l (m)  <-- MEASURE THIS
+    const float OMEGA_MAX  = 13.95;   // max wheel speed (rad/s), shared with motor.ino
+    const float V_MAX      = OMEGA_MAX * WHEEL_R;   // max body speed (m/s)
+    const float DEADZONE   = 10.0;    // radial deadzone (% of stick travel)
 
-    // 4. NORMALIZE MOTOR SPEEDS
-    float maximum = max(fabs(left_motor_speed), fabs(right_motor_speed));
-    if (maximum > 100.00) {
-      left_motor_speed = (float) (left_motor_speed * 100.0 / maximum);
-      right_motor_speed = (float) (right_motor_speed * 100.0 / maximum);
+    // HOW STRONG STEERING IS: the turn term (w*l/2) at full stick-x,
+    // as a fraction of V_MAX. 0.3 = gentle arcs, 0.5 = moderate, 1.0 = pivot-heavy.
+    const float TURN_RATIO = 0.4;
+    const float W_MAX      = 2.0 * TURN_RATIO * V_MAX / TRACK_L;   // max body turn rate (rad/s)
 
+    float left_motor_speed  = 0;
+    float right_motor_speed = 0;
+
+    if (sqrt(x_speed * x_speed + y_speed * y_speed) >= DEADZONE) {
+
+      // 3. STICK -> BODY MOTION
+      float v = (y_speed / 100.0) * V_MAX;   // forward speed (m/s)
+      float w = -(x_speed / 100.0) * W_MAX;   // turn rate (rad/s)
+
+      // 4. BODY MOTION -> WHEEL LINEAR SPEEDS
+      float Vr = v + w * TRACK_L / 2.0;
+      float Vl = v - w * TRACK_L / 2.0;
+
+      // 5. WHEEL LINEAR SPEED -> WHEEL ANGULAR SPEED (rad/s)
+      float wheel_r = Vr / WHEEL_R;
+      float wheel_l = Vl / WHEEL_R;
+
+      // 6. IF EITHER WHEEL EXCEEDS ITS LIMIT, SCALE BOTH (KEEPS THE CURVE)
+      float peak = max(fabs(wheel_l), fabs(wheel_r));
+      if (peak > OMEGA_MAX) {
+        wheel_l *= OMEGA_MAX / peak;
+        wheel_r *= OMEGA_MAX / peak;
+      }
+
+      // 7. BACK TO PERCENT FOR set_speed_targets, WITH YOUR ORIGINAL SIGN FLIP
+      left_motor_speed  = -(wheel_l / OMEGA_MAX) * 100.0;
+      right_motor_speed = -(wheel_r / OMEGA_MAX) * 100.0;
     }
-    
-    if(health == 0) {
+
+    if (health == 0) {
       send_command(0, 0);
     } else {
-      send_command((left_motor_speed), (right_motor_speed));
-
+      send_command(left_motor_speed, right_motor_speed);
     }
     last_joystick_ms = millis();
 
-    // 6. SEND RESPONSE
+    // 8. SEND RESPONSE
     client.println("HTTP/1.1 200 OK");
     client.println("Connection: close");
     client.println();
