@@ -1,4 +1,3 @@
-
 #include "link.h"
 #define LINK_TX_PIN 19
 
@@ -35,6 +34,13 @@ void send_command(float left, float right) {
 
   // For testing
   //Serial.printf("TX: L=%.3f R=%.3f\n", last_left, last_right);
+}
+
+void drive(float forward, float turn) {
+  float left = forward + turn;
+  float right = forward - turn;
+
+  send_command(left,right);
 }
 
 void link_heartbeat() {

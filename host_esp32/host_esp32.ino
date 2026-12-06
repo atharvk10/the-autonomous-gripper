@@ -2,6 +2,9 @@
 #include "webpage.h"
 #include "beacon.h"
 #include "vive510.h"
+#include "tof.h"
+#include "wall.h"
+
 
 void setup() {
   // put your setup code here, to run once:
@@ -9,6 +12,7 @@ void setup() {
   setup_link();
   setup_attacker();
   setup_tophat();
+  setup_tof();
   setup_beacon();
   setup_vive();
   setup_wifi();
@@ -28,6 +32,7 @@ void loop() {
   check_freq();
   update_attacker();
   //check_vive();
+  update_auto();
 
   
 

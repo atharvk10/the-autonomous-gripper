@@ -16,6 +16,7 @@ extern int last_right;
 void setup_link();
 void send_command(int left, int right);
 void link_heartbeat();
+void drive(float forward, float turn);
 
 // Bottom board functions (defined in link_rx.ino)
 void read_link();
