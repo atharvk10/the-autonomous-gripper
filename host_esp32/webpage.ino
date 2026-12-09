@@ -1,17 +1,6 @@
 #include "webpage.h"
 //#include "motor.h"
 
-#include <ESP32Servo.h>
-#define ATTACK 6
-
-Servo whisker_servo;
-#define SWEEP_OUT 120      
-#define SWEEP_HOME 0         
-#define SWEEP_STEP_MS 500    
-
-int sweep_step = 0;         
-unsigned long last_sweep_ms = 0;
-
 
 // CREATING SSID AND PASSWORD FOR ROBOT
 const char* SSID = "GROUP_5_ROBOT";
@@ -584,9 +573,7 @@ void process_requests() {
 
   // 6. ATTACKER TOGGLE
   else if (requestLine.startsWith("GET /WHISKER")) {
-    if (sweep_step == 0) {                         
-      sweep_step = 4;                               
-      last_sweep_ms = millis() - SWEEP_STEP_MS;    
+    trigger_whisker();
     }
 
     client.println("HTTP/1.1 200 OK");
@@ -612,21 +599,6 @@ void process_requests() {
   client.stop();
 }
 
-void setup_attacker() {
-  whisker_servo.setPeriodHertz(50);            
-  whisker_servo.attach(ATTACK, 500, 2400);  
-  whisker_servo.write(SWEEP_HOME);                        
-}
-
-void update_attacker() {
-  if (sweep_step == 0 && health > 0) return;
-  if (millis() - last_sweep_ms < SWEEP_STEP_MS) return;
-  if(health == 0) sweep_step = 0;
-
-  whisker_servo.write(sweep_step % 2 == 0 ? SWEEP_OUT : SWEEP_HOME);
-  sweep_step--;
-  last_sweep_ms = millis();
-}
 
 void check_browser_timeout() {
   if (millis() - last_joystick_ms > 1500 && (last_left != 0 || last_right != 0)) {

@@ -7,7 +7,6 @@ void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
   setup_link();
-  setup_attacker();
   setup_tophat();
   setup_beacon();
   setup_vive();
@@ -18,7 +17,6 @@ void loop() {
   // put your main code here, to run repeatedly:
   process_requests();
   check_browser_timeout();
-  link_heartbeat();
 
   health = updateTophat();
   if (health <= 0 && (last_left != 0 || last_right != 0)) {
@@ -26,7 +24,6 @@ void loop() {
   }
 
   check_freq();
-  update_attacker();
   check_vive();
 
   

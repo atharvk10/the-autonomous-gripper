@@ -31,8 +31,4 @@ void process_requests();
 void setup_wifi();
 void check_browser_timeout();
 
-//WHISKER SWITCH ATTACKER
-void setup_attacker();
-void update_attacker();
-
 #endif

@@ -1,13 +1,63 @@
-#ifndef VIVE2TEST
-#define VIVE2TEST
+/*
+ * Sample Vive code
+ */
+#include "vive510.h"
 
-#include <arduino.h>
+#define SIGNALPIN1 18 // pin receiving signal from Vive circuit
 
-void setup_vive();             
-uint32_t med3filt(uint32_t a, uint32_t b, uint32_t c);                  
-void check_vive();
+Vive510 vive1(SIGNALPIN1);
 
-extern uint16_t vive_x;
-extern uint16_t vive_y;
+#define FREQ 1 // in Hz
 
-#endif
+// global variables for vive state and measurements
+uint16_t vive_x_filt, vive_y_filt;
+bool vive_is_valid;
+
+
+void setup_vive() {
+  pinMode(LED_BUILTIN,OUTPUT);
+
+  vive1.begin();
+  Serial.println("Vive trackers= started");
+}
+                 
+uint32_t med3filt(uint32_t a, uint32_t b, uint32_t c) {
+  uint32_t middle;
+  if ((a <= b) && (a <= c))
+    middle = (b <= c) ? b : c;  
+  else if ((b <= a) && (b <= c))
+    middle = (a <= c) ? a : c;
+  else    middle = (a <= b) ? a : b;
+  return middle;
+}
+                               
+void check_vive() {  
+  if (vive1.status() == VIVE_RECEIVING) {
+    static uint16_t x0, y0, oldx1, oldx2, oldy1, oldy2;
+    oldx2 = oldx1; oldy2 = oldy1;
+    oldx1 = x0;     oldy1 = y0;
+    
+    x0 = vive1.xCoord();
+    y0 = vive1.yCoord();
+    vive_x_filt = med3filt(x0, oldx1, oldx2);
+    vive_y_filt = med3filt(y0, oldy1, oldy2);
+    digitalWrite(LED_BUILTIN,HIGH);
+    if (x > 8000 || y > 8000 || x< 1000 || y < 1000) {
+      x=0; y=0;
+      digitalWrite(LED_BUILTIN,LOW);
+    }
+  }
+  else {
+    digitalWrite(LED_BUILTIN,LOW);
+    x=0;
+    y=0; 
+    vive1.sync(5); 
+  }
+
+  Serial.println("X Coordinate: ");
+  Serial.println(x);
+
+  Serial.println("Y Coordinate: ");
+  Serial.println(y);
+    
+}
