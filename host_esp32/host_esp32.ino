@@ -2,8 +2,7 @@
 #include "webpage.h"
 #include "beacon.h"
 #include "vive510.h"
-#include "tof.h"
-#include "wall.h"
+
 
 
 void setup() {
@@ -12,7 +11,6 @@ void setup() {
   setup_link();
   setup_attacker();
   setup_tophat();
-  setup_tof();
   setup_beacon();
   setup_vive();
   setup_wifi();
@@ -28,13 +26,13 @@ void loop() {
   if (health <= 0 && (last_left != 0 || last_right != 0)) {
     send_command(0, 0);
   }
+  
+  if (health == 0 && is_wall_follow_on()) {
+    stop_auto();
+  }
 
   check_freq();
   update_attacker();
   //check_vive(); // disabled: blocks loop (delay + sync), breaks 662 Hz
-  update_auto();
-  check_vive();
 
-
-  
 }

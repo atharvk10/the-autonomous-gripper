@@ -38,8 +38,8 @@ void check_freq() {
         if (ticks_elapsed > 0) {
             // 1e6 microseconds / elapsed = frequency
             IR_curr_signal_freq = 1000000 / ticks_elapsed;
-            Serial.println(IR_curr_signal_freq);
-            Serial.println("^^ raw signal:");
+            //Serial.println(IR_curr_signal_freq);
+            //Serial.println("^^ raw signal:");
 
         // digital low pass filter to smooth out digital noise
             if (((IR_prev2_signal_freq - 662) < 25) && ((662 - IR_prev2_signal_freq) < 25) &&

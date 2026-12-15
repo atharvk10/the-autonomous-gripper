@@ -198,13 +198,13 @@ void velocity_controller(float command_vel_A, float command_vel_B) {
     else { move_right_motor(BACKWARD, (uint32_t)(-duty_B)); }
 
   // print out to serial plotter
-    Serial.print("cmd_A:"); Serial.print(command_vel_A);
-    Serial.print(",cmd_B:"); Serial.print(command_vel_B);
+    // Serial.print("cmd_A:"); Serial.print(command_vel_A);
+    // Serial.print(",cmd_B:"); Serial.print(command_vel_B);
 
-    Serial.print(",vel_A:"); Serial.print(filt_vel_A);
-    Serial.print(",vel_B:"); Serial.print(filt_vel_B);
-    Serial.print(",u_A:"); Serial.print(u_A);
-    Serial.print(",u_B:"); Serial.println(u_B);
+    // Serial.print(",vel_A:"); Serial.print(filt_vel_A);
+    // Serial.print(",vel_B:"); Serial.print(filt_vel_B);
+    // Serial.print(",u_A:"); Serial.print(u_A);
+    // Serial.print(",u_B:"); Serial.println(u_B);
 
   //   // update states
     prev_count_A = curr_count_A;

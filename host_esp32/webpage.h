@@ -4,9 +4,9 @@
 
 #include <Arduino.h>
 #include <WiFi.h>
-//#include "motor.h"
 #include "link.h"
 #include "tophat.h"
+#include "auto_mode.h"
 
 #include "beacon.h"
 #include "vive2test.h"
@@ -18,13 +18,9 @@ extern const char* password;
 
 //SERVER AND CLIENT 
 extern WiFiServer server;
-//extern WiFiClient client;
 
 extern const char* body;
 
-//PID CONTROL
-//extern long tick_count;
-//extern float revolutions_count;
 
 //METHODS FOR WIFI CONTROL
 void process_requests();
