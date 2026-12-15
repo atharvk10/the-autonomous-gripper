@@ -1,10 +1,9 @@
 #include "link.h"
 #include "webpage.h"
 #include "beacon.h"
-#include "vive510.h"
+#include "vive2test.h"
 
 void setup() {
-  // put your setup code here, to run once:
   Serial.begin(115200);
   setup_link();
   setup_tophat();
@@ -14,7 +13,6 @@ void setup() {
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
   process_requests();
   check_browser_timeout();
 
@@ -25,7 +23,5 @@ void loop() {
 
   check_freq();
   check_vive();
-
-  
-
+  send_link_packet();
 }

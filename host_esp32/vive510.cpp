@@ -68,7 +68,8 @@ void Vive510::processPulse() {
  // static int checkflag=0;
 
   if (m_lastFalling != m_usFalling) {
-    int pulsewidth = m_usFalling-m_usRising;
+    // offset based on experimenal dataa centers 65/75/86/96 us peaks inside 75/85/95 cutoffs
+    int pulsewidth = m_usFalling - m_usRising + 5;
     
     if (pulsewidth > m_sweepWidth) {
       if (pulsewidth > 140) { //pulse too long. bad pulse

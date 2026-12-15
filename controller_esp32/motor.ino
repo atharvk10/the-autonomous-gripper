@@ -17,6 +17,10 @@ White: Motor power – negative (change can control motor forward and reverse)
 
 float left_motor_RADS;
 float right_motor_RADS;
+bool  odom_ready    = false;
+float last_ds_left  = 0.0f;
+float last_ds_right = 0.0f;
+float last_ctrl_dt  = 0.02f;
 
 void setup_driver() {
 
@@ -154,6 +158,13 @@ void velocity_controller(float command_vel_A, float command_vel_B) {
     int32_t curr_count_B = motorB.getDisplacement();
     static int32_t prev_count_A = 0;
     static int32_t prev_count_B = 0;
+    
+    // expose wheel linear displacements (m) for localization
+    const float wheel_radius = 0.030f;
+    last_ds_left  = (float)(curr_count_A - prev_count_A) * (2.0f * PI * wheel_radius / ticks_per_rev);
+    last_ds_right = (float)(curr_count_B - prev_count_B) * (2.0f * PI * wheel_radius / ticks_per_rev);
+    last_ctrl_dt  = dt;
+    odom_ready    = true;
 
     // convert ticks/sec to rad/sec
     float raw_vel_A = ((curr_count_A - prev_count_A) / dt) * (2.0 * PI / ticks_per_rev);

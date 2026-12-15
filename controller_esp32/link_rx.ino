@@ -1,6 +1,6 @@
 #include "link.h"
 #include "motor.h"
-#include "gripper.h"
+#include "servos.h"
 #include <string.h>
 #include <math.h>
 

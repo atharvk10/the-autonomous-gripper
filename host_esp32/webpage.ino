@@ -169,6 +169,32 @@ const char* body = R"rawliteral(
     WHISKER
   </button>
 
+<h3>Gripper</h3>
+  <button class="stop" style="background:#4CAF50" onclick="fetch('/JAW?c=1')">GRASP</button>
+  <button class="stop" style="background:#FF9800" onclick="fetch('/JAW?c=0')">DROP</button>
+
+  <h3>Autonomous Tasks</h3>
+  <button class="stop" style="background:#d32f2f" onclick="fetch('/SIDE?b=0')">RED</button>
+  <button class="stop" style="background:#1976D2" onclick="fetch('/SIDE?b=1')">BLUE</button><br>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=1')">3 VIVE</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=2')">AUTO LOW</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=3')">AUTO HIGH</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=4')">AUTO BEACON</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=5')">WALL FOLLOW</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=6')">FIND BEACON</button>
+
+  <h3>3 Vive Targets (Raw u, v)</h3>
+  <div style="font-size:13px">
+    P1: <input id="x1" type="number" style="width:65px" value="5284"> <input id="y1" type="number" style="width:65px" value="4321"><br>
+    P2: <input id="x2" type="number" style="width:65px" value="3870"> <input id="y2" type="number" style="width:65px" value="3819"><br>
+    P3: <input id="x3" type="number" style="width:65px" value="2293"> <input id="y3" type="number" style="width:65px" value="4598"><br>
+    <button class="stop" style="background:#3F51B5" onclick="sendTargets()">SET TARGETS</button>
+  </div>
+  
+
+
+
+
   <h3>Beacon Frequency</h3>
   <div id="freqBox" class="freq-box">No signal</div>
 
@@ -401,6 +427,8 @@ function stopRobot() {
   document.getElementById("coordinates").innerHTML =
     "X: 0 | Y: 0";
 
+  fetch('/MODE?m=0')
+
   document.getElementById("status").innerHTML =
     "Robot stopped";
 
@@ -441,6 +469,16 @@ function updateStatus() {
 }
 
 setInterval(updateStatus, 500);
+
+function sendTargets() {
+  const q = "/TARGETS?x1=" + document.getElementById("x1").value +
+            "&y1=" + document.getElementById("y1").value +
+            "&x2=" + document.getElementById("x2").value +
+            "&y2=" + document.getElementById("y2").value +
+            "&x3=" + document.getElementById("x3").value +
+            "&y3=" + document.getElementById("y3").value;
+  fetch(q);
+}
 
 </script>
 
@@ -503,7 +541,7 @@ void process_requests() {
 
   // 5. JOYSTICK CONTROL
   else if (requestLine.startsWith("GET /JOYSTICK")) {
-
+    set_mode(0);
     // 1. GETTING X AND Y VALUES
     int xIndex = requestLine.indexOf("x=");
     int yIndex = requestLine.indexOf("y=");
@@ -574,7 +612,7 @@ void process_requests() {
   // 6. ATTACKER TOGGLE
   else if (requestLine.startsWith("GET /WHISKER")) {
     trigger_whisker();
-    }
+    
 
     client.println("HTTP/1.1 200 OK");
     client.println("Connection: close");
@@ -595,6 +633,38 @@ void process_requests() {
     client.println("}");
   }
   
+else if (requestLine.startsWith("GET /JAW")) {
+    int idx = requestLine.indexOf("c=");
+    if (idx != -1) set_jaw_closed(requestLine.substring(idx + 2).toInt() != 0);
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
+
+  else if (requestLine.startsWith("GET /SIDE")) {
+    int idx = requestLine.indexOf("b=");
+    if (idx != -1) set_team_blue(requestLine.substring(idx + 2).toInt() != 0);
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
+  else if (requestLine.startsWith("GET /MODE")) {
+    int idx = requestLine.indexOf("m=");
+    if (idx != -1) {
+      uint8_t m = (uint8_t)requestLine.substring(idx + 2).toInt();
+      set_drive_cmd(0, 0);
+      set_mode(m);
+    }
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
+  
+  else if (requestLine.startsWith("GET /TARGETS")) {
+    auto getVal = [&](const char* key) -> uint16_t {
+      int idx = requestLine.indexOf(key);
+      if (idx == -1) return 0;
+      return (uint16_t)requestLine.substring(idx + strlen(key)).toInt();
+    };
+    set_vive_targets(getVal("x1="), getVal("y1="),
+                     getVal("x2="), getVal("y2="),
+                     getVal("x3="), getVal("y3="));
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
   // 8. CLOSE CLIENT
   client.stop();
 }
