@@ -1,15 +1,11 @@
 #include "link.h"
 #include "webpage.h"
 #include "beacon.h"
-#include "vive510.h"
-
-
+#include "vive2test.h"
 
 void setup() {
-  // put your setup code here, to run once:
   Serial.begin(115200);
   setup_link();
-  setup_attacker();
   setup_tophat();
   setup_beacon();
   setup_vive();
@@ -17,22 +13,15 @@ void setup() {
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
   process_requests();
   check_browser_timeout();
-  link_heartbeat();
 
   health = updateTophat();
   if (health <= 0 && (last_left != 0 || last_right != 0)) {
     send_command(0, 0);
   }
-  
-  if (health == 0 && is_wall_follow_on()) {
-    stop_auto();
-  }
 
   check_freq();
-  update_attacker();
-  //check_vive(); // disabled: blocks loop (delay + sync), breaks 662 Hz
-
+  check_vive();
+  send_link_packet();
 }

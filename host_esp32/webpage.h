@@ -6,7 +6,6 @@
 #include <WiFi.h>
 #include "link.h"
 #include "tophat.h"
-#include "auto_mode.h"
 
 #include "beacon.h"
 #include "vive2test.h"
@@ -26,9 +25,5 @@ extern const char* body;
 void process_requests();
 void setup_wifi();
 void check_browser_timeout();
-
-//WHISKER SWITCH ATTACKER
-void setup_attacker();
-void update_attacker();
 
 #endif

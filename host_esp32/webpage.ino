@@ -1,17 +1,6 @@
 #include "webpage.h"
 //#include "motor.h"
 
-#include <ESP32Servo.h>
-#define ATTACK 6
-
-Servo whisker_servo;
-#define SWEEP_OUT 120      
-#define SWEEP_HOME 0         
-#define SWEEP_STEP_MS 500    
-
-int sweep_step = 0;         
-unsigned long last_sweep_ms = 0;
-
 
 // CREATING SSID AND PASSWORD FOR ROBOT
 const char* SSID = "GROUP_5_ROBOT";
@@ -125,31 +114,6 @@ const char* body = R"rawliteral(
       background: #c62828;
     }
 
-    .auto {
-      background: #FF9800;
-      color: white;
-      border: none;
-      border-radius: 10px;
-      padding: 12px 30px;
-      font-size: 16px;
-      font-weight: bold;
-      margin-top: 15px;
-      cursor: pointer;
-    }
-
-    .auto.on {
-      background: #4CAF50;
-    }
-
-    button:disabled {
-      background: #b0bec5 !important;
-      cursor: not-allowed;
-    }
-
-    .joystick-area.locked {
-      opacity: 0.4;
-    }
-
     .freq-box {
       display: inline-block;
       min-width: 140px;
@@ -195,15 +159,41 @@ const char* body = R"rawliteral(
     X: 0 | Y: 0
   </div>
 
-  <button class="stop" id="whiskerBtn"
+  <button class="stop" onclick="stopRobot()">
+    STOP
+  </button>
+
+  <button class="stop"
           style="background:#2196F3"
-          onclick="pressWhisker()">
+          onclick="fetch('/WHISKER')">
     WHISKER
   </button>
 
-  <button class="auto" id="autoBtn" onclick="toggleAuto()">
-    WALL FOLLOW
-  </button>
+<h3>Gripper</h3>
+  <button class="stop" style="background:#4CAF50" onclick="fetch('/JAW?c=1')">GRASP</button>
+  <button class="stop" style="background:#FF9800" onclick="fetch('/JAW?c=0')">DROP</button>
+
+  <h3>Autonomous Tasks</h3>
+  <button class="stop" style="background:#d32f2f" onclick="fetch('/SIDE?b=0')">RED</button>
+  <button class="stop" style="background:#1976D2" onclick="fetch('/SIDE?b=1')">BLUE</button><br>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=1')">3 VIVE</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=2')">AUTO LOW</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=3')">AUTO HIGH</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=4')">AUTO BEACON</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=5')">WALL FOLLOW</button>
+  <button class="stop" style="background:#00897B" onclick="fetch('/MODE?m=6')">FIND BEACON</button>
+
+  <h3>3 Vive Targets (Raw u, v)</h3>
+  <div style="font-size:13px">
+    P1: <input id="x1" type="number" style="width:65px" value="5284"> <input id="y1" type="number" style="width:65px" value="4321"><br>
+    P2: <input id="x2" type="number" style="width:65px" value="3870"> <input id="y2" type="number" style="width:65px" value="3819"><br>
+    P3: <input id="x3" type="number" style="width:65px" value="2293"> <input id="y3" type="number" style="width:65px" value="4598"><br>
+    <button class="stop" style="background:#3F51B5" onclick="sendTargets()">SET TARGETS</button>
+  </div>
+  
+
+
+
 
   <h3>Beacon Frequency</h3>
   <div id="freqBox" class="freq-box">No signal</div>
@@ -231,9 +221,6 @@ let joystickX = 0;
 let joystickY = 0;
 
 let isDragging = false;
-
-let autoOn = false;     // set from /STATUS (robot is the source of truth)
-let sweeping = false;   // whisker mid-motion, from /STATUS
 
 const radius = 75;
 
@@ -308,11 +295,7 @@ function moveJoystick(event) {
 
 joystickArea.addEventListener("pointerdown", function(event) {
 
-  if (autoOn) return;   // joystick disabled during wall following
-
   isDragging = true;
-
-  updateButtons();
 
   joystickArea.setPointerCapture(event.pointerId);
 
@@ -348,10 +331,10 @@ function releaseJoystick() {
   document.getElementById("status").innerHTML =
     "Robot stopped";
 
-  if (!autoOn) sendJoystick();
+  sendJoystick();
 
-  updateButtons();
 }
+
 
 joystickArea.addEventListener("pointerup", releaseJoystick);
 
@@ -416,8 +399,6 @@ function sendJoystick() {
 
 setInterval(function() {
 
-  if (autoOn) return;
-
   if (!isDragging && lastSentX !== null) return;
 
   const changed = (lastSentX === null ||
@@ -431,64 +412,29 @@ setInterval(function() {
 }, 100);
 
 
-// STOP BUTTON (removed for now)
+// STOP BUTTON
 
-// function stopRobot() {
+function stopRobot() {
 
-//   joystickX = 0;
-//   joystickY = 0;
+  joystickX = 0;
+  joystickY = 0;
 
-//   isDragging = false;
+  isDragging = false;
 
-//   joystick.style.left = "50%";
-//   joystick.style.top = "50%";
+  joystick.style.left = "50%";
+  joystick.style.top = "50%";
 
-//   document.getElementById("coordinates").innerHTML =
-//     "X: 0 | Y: 0";
+  document.getElementById("coordinates").innerHTML =
+    "X: 0 | Y: 0";
 
-//   document.getElementById("status").innerHTML =
-//     "Robot stopped";
+  fetch('/MODE?m=0')
 
-//   sendJoystick();
+  document.getElementById("status").innerHTML =
+    "Robot stopped";
 
-// }
+  sendJoystick();
 
-
-// WHISKER BUTTON
-
-function pressWhisker() {
-  if (autoOn) return;
-  fetch("/WHISKER");
 }
-
-
-// WALL FOLLOW BUTTON
-
-function toggleAuto() {
-  if (isDragging) return;
-  if (!autoOn && sweeping) return;
-
-  fetch(autoOn ? "/AUTO_OFF" : "/AUTO_ON")
-    .then(() => updateStatus())          // refresh button right away
-    .catch(error => console.log("Auto error:", error));
-}
-
-
-// ENABLE/DISABLE CONTROLS BASED ON ROBOT STATE
-
-function updateButtons() {
-  const autoBtn = document.getElementById("autoBtn");
-  const whiskerBtn = document.getElementById("whiskerBtn");
-
-  autoBtn.innerHTML = autoOn ? "STOP WALL FOLLOW" : "WALL FOLLOW";
-  autoBtn.classList.toggle("on", autoOn);
-  autoBtn.disabled = !autoOn && (isDragging || sweeping);
-
-  whiskerBtn.disabled = autoOn || sweeping;
-
-  joystickArea.classList.toggle("locked", autoOn);
-}
-
 
 // POLL BEACON + VIVE STATUS EVERY 500 ms
 
@@ -515,10 +461,6 @@ function updateStatus() {
 
       document.getElementById("viveCoords").innerHTML =
         "X: " + d.x + " | Y: " + d.y;
-      
-      autoOn = (d.auto == 1);
-      sweeping = (d.sweep == 1);
-      updateButtons();
     })
     .catch(error => {
       console.log("Status error:", error);
@@ -526,8 +468,17 @@ function updateStatus() {
 
 }
 
-updateStatus();   
 setInterval(updateStatus, 500);
+
+function sendTargets() {
+  const q = "/TARGETS?x1=" + document.getElementById("x1").value +
+            "&y1=" + document.getElementById("y1").value +
+            "&x2=" + document.getElementById("x2").value +
+            "&y2=" + document.getElementById("y2").value +
+            "&x3=" + document.getElementById("x3").value +
+            "&y3=" + document.getElementById("y3").value;
+  fetch(q);
+}
 
 </script>
 
@@ -590,69 +541,66 @@ void process_requests() {
 
   // 5. JOYSTICK CONTROL
   else if (requestLine.startsWith("GET /JOYSTICK")) {
+    set_mode(0);
+    // 1. GETTING X AND Y VALUES
+    int xIndex = requestLine.indexOf("x=");
+    int yIndex = requestLine.indexOf("y=");
 
-    if (!is_wall_follow_on()) {
+    float x_speed = 0;
+    float y_speed = 0;
 
-      // 1. GETTING X AND Y VALUES
-      int xIndex = requestLine.indexOf("x=");
-      int yIndex = requestLine.indexOf("y=");
+    if (xIndex != -1) x_speed = requestLine.substring(xIndex + 2).toFloat();
+    if (yIndex != -1) y_speed = requestLine.substring(yIndex + 2).toFloat();
 
-      float x_speed = 0;
-      float y_speed = 0;
+    x_speed = constrain(x_speed, -100.0, 100.0);
+    y_speed = constrain(y_speed, -100.0, 100.0);
 
-      if (xIndex != -1) x_speed = requestLine.substring(xIndex + 2).toFloat();
-      if (yIndex != -1) y_speed = requestLine.substring(yIndex + 2).toFloat();
+    // 2. ROBOT CONSTANTS
+    const float WHEEL_R = 0.030; // wheel radius (m)
+    const float TRACK_L = 0.195; // wheel separation l (m) (measured yesterday)
+    const float OMEGA_MAX = 13.95; // max wheel speed (rad/s) - same as in motor.ino
+    const float V_MAX = OMEGA_MAX * WHEEL_R; // max body speed (m/s)
+    const float DEADZONE = 10.0;   
 
-      x_speed = constrain(x_speed, -100.0, 100.0);
-      y_speed = constrain(y_speed, -100.0, 100.0);
+    // as a fraction of V_MAX. 0.3 = gentle arcs, 0.5 = moderate, 1.0 = pivot-heavy.
+    const float TURN_RATIO = 0.4;
+    const float W_MAX = 2.0 * TURN_RATIO * V_MAX / TRACK_L; // max body turn rate (rad/s)
 
-      // 2. ROBOT CONSTANTS
-      const float WHEEL_R = 0.030; // wheel radius (m)
-      const float TRACK_L = 0.195; // wheel separation l (m) (measured yesterday)
-      const float OMEGA_MAX = 13.95; // max wheel speed (rad/s) - same as in motor.ino
-      const float V_MAX = OMEGA_MAX * WHEEL_R; // max body speed (m/s)
-      const float DEADZONE = 10.0;   
+    float left_motor_speed = 0;
+    float right_motor_speed = 0;
 
-      // as a fraction of V_MAX. 0.3 = gentle arcs, 0.5 = moderate, 1.0 = pivot-heavy.
-      const float TURN_RATIO = 0.4;
-      const float W_MAX = 2.0 * TURN_RATIO * V_MAX / TRACK_L; // max body turn rate (rad/s)
+    if (sqrt(x_speed * x_speed + y_speed * y_speed) >= DEADZONE) {
 
-      float left_motor_speed = 0;
-      float right_motor_speed = 0;
+      // 3. STICK -> BODY MOTION
+      float v = (y_speed / 100.0) * V_MAX;  // forward speed (m/s)
+      float w = -(x_speed / 100.0) * W_MAX;  // turn rate (rad/s) (negative sign for proper turning direction)
 
-      if (sqrt(x_speed * x_speed + y_speed * y_speed) >= DEADZONE) {
+      // 4. APPLYING EQUATIONS
+      float Vr = v + w * TRACK_L / 2.0;
+      float Vl = v - w * TRACK_L / 2.0;
 
-        // 3. STICK -> BODY MOTION
-        float v = (y_speed / 100.0) * V_MAX;  // forward speed (m/s)
-        float w = -(x_speed / 100.0) * W_MAX;  // turn rate (rad/s) (negative sign for proper turning direction)
+      // 5. WHEEL LINEAR SPEED -> WHEEL ANGULAR SPEED (rad/s)
+      float wheel_r = Vr / WHEEL_R;
+      float wheel_l = Vl / WHEEL_R;
 
-        // 4. APPLYING EQUATIONS
-        float Vr = v + w * TRACK_L / 2.0;
-        float Vl = v - w * TRACK_L / 2.0;
-
-        // 5. WHEEL LINEAR SPEED -> WHEEL ANGULAR SPEED (rad/s)
-        float wheel_r = Vr / WHEEL_R;
-        float wheel_l = Vl / WHEEL_R;
-
-        // 6. IF EITHER WHEEL EXCEEDS ITS LIMIT, SCALE BOTH
-        float peak = max(fabs(wheel_l), fabs(wheel_r));
-        if (peak > OMEGA_MAX) {
-          wheel_l *= OMEGA_MAX / peak;
-          wheel_r *= OMEGA_MAX / peak;
-        }
-
-        // 7. BACK TO PERCENT FOR set_speed_targets
-        left_motor_speed = -(wheel_l / OMEGA_MAX) * 100.0; 
-        right_motor_speed = -(wheel_r / OMEGA_MAX) * 100.0;
+      // 6. IF EITHER WHEEL EXCEEDS ITS LIMIT, SCALE BOTH
+      float peak = max(fabs(wheel_l), fabs(wheel_r));
+      if (peak > OMEGA_MAX) {
+        wheel_l *= OMEGA_MAX / peak;
+        wheel_r *= OMEGA_MAX / peak;
       }
 
-      if (health == 0) {
-        send_command(0, 0);
-      } else {
-        send_command(left_motor_speed, right_motor_speed);
-      }
-      last_joystick_ms = millis();
+      // 7. BACK TO PERCENT FOR set_speed_targets
+      left_motor_speed = -(wheel_l / OMEGA_MAX) * 100.0; 
+      right_motor_speed = -(wheel_r / OMEGA_MAX) * 100.0;
     }
+
+    if (health == 0) {
+      send_command(0, 0);
+    } else {
+      send_command(left_motor_speed, right_motor_speed);
+    }
+    last_joystick_ms = millis();
 
     // 8. SEND RESPONSE
     client.println("HTTP/1.1 200 OK");
@@ -663,31 +611,9 @@ void process_requests() {
 
   // 6. ATTACKER TOGGLE
   else if (requestLine.startsWith("GET /WHISKER")) {
-      if (sweep_step == 0 && !is_wall_follow_on()) {                        
-      sweep_step = 4;                               
-      last_sweep_ms = millis() - SWEEP_STEP_MS;    
-    }
+    trigger_whisker();
+    
 
-    client.println("HTTP/1.1 200 OK");
-    client.println("Connection: close");
-    client.println();
-    client.println("OK");
-  }
-
-  // 7. WALL FOLLOW ON (only if stopped and whisker idle)
-  else if (requestLine.startsWith("GET /AUTO_ON")) {
-    if (last_left == 0 && last_right == 0 && sweep_step == 0) {
-      start_auto();                     // also refuses if health == 0
-    }
-    client.println("HTTP/1.1 200 OK");
-    client.println("Connection: close");
-    client.println();
-    client.println("OK");
-  }
-
-  // 8. WALL FOLLOW OFF
-  else if (requestLine.startsWith("GET /AUTO_OFF")) {
-    stop_auto();                        // sets IDLE and sends (0, 0)
     client.println("HTTP/1.1 200 OK");
     client.println("Connection: close");
     client.println();
@@ -704,44 +630,48 @@ void process_requests() {
     client.print("{\"freq\":");  client.print(beacon_freq);
     client.print(",\"x\":");     client.print(vive_x);
     client.print(",\"y\":");     client.print(vive_y);
-    client.print(",\"auto\":");  client.print(is_wall_follow_on() ? 1 : 0);
-    client.print(",\"sweep\":"); client.print(sweep_step > 0 ? 1 : 0);
     client.println("}");
   }
   
+else if (requestLine.startsWith("GET /JAW")) {
+    int idx = requestLine.indexOf("c=");
+    if (idx != -1) set_jaw_closed(requestLine.substring(idx + 2).toInt() != 0);
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
+
+  else if (requestLine.startsWith("GET /SIDE")) {
+    int idx = requestLine.indexOf("b=");
+    if (idx != -1) set_team_blue(requestLine.substring(idx + 2).toInt() != 0);
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
+  else if (requestLine.startsWith("GET /MODE")) {
+    int idx = requestLine.indexOf("m=");
+    if (idx != -1) {
+      uint8_t m = (uint8_t)requestLine.substring(idx + 2).toInt();
+      set_drive_cmd(0, 0);
+      set_mode(m);
+    }
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
+  
+  else if (requestLine.startsWith("GET /TARGETS")) {
+    auto getVal = [&](const char* key) -> uint16_t {
+      int idx = requestLine.indexOf(key);
+      if (idx == -1) return 0;
+      return (uint16_t)requestLine.substring(idx + strlen(key)).toInt();
+    };
+    set_vive_targets(getVal("x1="), getVal("y1="),
+                     getVal("x2="), getVal("y2="),
+                     getVal("x3="), getVal("y3="));
+    client.println("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\nOK");
+  }
   // 8. CLOSE CLIENT
   client.stop();
 }
 
-void setup_attacker() {
-  whisker_servo.setPeriodHertz(50);            
-  whisker_servo.attach(ATTACK, 500, 2400);  
-  whisker_servo.write(SWEEP_HOME);                        
-}
-
-void update_attacker() {
-  if (health == 0) {                       // dead: park the whisker and stop the sequence
-    if (sweep_step != 0) {
-      sweep_step = 0;
-      whisker_servo.write(SWEEP_HOME);
-    }
-    return;
-  }
-
-  if (sweep_step <= 0) return;             // no sweep in progress
-  if (millis() - last_sweep_ms < SWEEP_STEP_MS) return;
-
-  whisker_servo.write(sweep_step % 2 == 0 ? SWEEP_OUT : SWEEP_HOME);
-  sweep_step--;
-  last_sweep_ms = millis();
-}
 
 void check_browser_timeout() {
-  if (millis() - last_joystick_ms > 1500) {
-    if (is_wall_follow_on()) {
-      stop_auto();                              // page disconnected during auto
-    } else if (last_left != 0 || last_right != 0) {
-      send_command(0, 0);                       // page disconnected while driving
+  if (millis() - last_joystick_ms > 1500 && (last_left != 0 || last_right != 0)) {
+    send_command(0, 0);
     }
-  }
 }

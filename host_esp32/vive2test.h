@@ -1,13 +1,15 @@
-#ifndef VIVE2TEST
-#define VIVE2TEST
+#ifndef VIVE2TEST_H
+#define VIVE2TEST_H
 
-#include <arduino.h>
-
-void setup_vive();             
-uint32_t med3filt(uint32_t a, uint32_t b, uint32_t c);                  
-void check_vive();
+#include <Arduino.h>
 
 extern uint16_t vive_x;
 extern uint16_t vive_y;
+extern uint16_t vive_x_filt;
+extern uint16_t vive_y_filt;
+extern bool     vive_is_valid;
+
+void setup_vive();
+void check_vive();
 
 #endif
